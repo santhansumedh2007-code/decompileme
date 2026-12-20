@@ -1,6 +1,6 @@
 # DeComplieMe
 
-**Can you explain the code you ship?** DeComplieMe has 500 code comprehension challenges across 11 skills. All 500 challenges are available in JavaScript, Python, C, C++, Java and TypeScript. Each language has 125 challenges in each practice mode.
+**Can you explain the code you ship?** [DeComplieMe](https://decompileme.netlify.app/) has 500 code comprehension challenges across 11 skills. All 500 challenges are available in JavaScript, Python, C, C++, Java and TypeScript. Each language has 125 challenges in each practice mode.
 
 ## Open the site
 
@@ -40,6 +40,15 @@ For local testing, copy [.env.example](.env.example) to `.env` if needed. Enter 
 After you buy a domain, [add it to this Netlify project](https://docs.netlify.com/manage/domains/manage-domains/assign-a-domain-to-your-site-app/). You can authenticate it in Brevo or switch to a [verified Resend sender](https://resend.com/docs/add-a-domain). To switch, remove `BREVO_API_KEY`, set `RESEND_API_KEY` and update `DECOMPLIEME_EMAIL_FROM`. Brevo takes precedence when both keys are present. Redeploy after changing settings. Sign in again on the new domain.
 
 New sites use the `decomplieme-accounts` Netlify Blobs store. If your Netlify site already has learners, set the optional `DECOMPLIEME_ACCOUNT_STORE` variable to that site's existing store name before deploying. This keeps saved progress available after a name change. Users will need to sign in again because the session cookie name has changed.
+
+### Get the homepage into Google Search
+
+1. In Netlify, set [production visibility](https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/) to **Public**. Open [the homepage](https://decompileme.netlify.app/) in a signed-out browser to check that the introduction appears.
+2. In [Google Search Console](https://search.google.com/search-console/welcome), add `https://decompileme.netlify.app/` as a **URL prefix** property. Choose [HTML tag verification](https://support.google.com/webmasters/answer/9008080?hl=en) and copy the entire meta tag.
+3. Open Netlify **Project configuration → Developer settings → Post processing → Snippet injection**. [Add a snippet](https://docs.netlify.com/build/post-processing/snippet-injection/) before `</head>`, paste the tag and save. Return to Search Console, click **Verify** and keep the tag installed.
+4. In [URL Inspection](https://support.google.com/webmasters/answer/9012289?hl=en), enter the homepage URL and run **Test live URL**. If Google can access the page, select **Request indexing**. Under **Sitemaps**, submit [sitemap.xml](https://decompileme.netlify.app/sitemap.xml) after the updated build goes live.
+
+The sitemap lists the public homepage. Links like `#contact` open sections of the same document. Netlify's [URL build variable](https://docs.netlify.com/build/configure-builds/environment-variables/) updates the canonical link, site metadata and sitemap addresses if you add a custom domain. Verify the new address in Search Console after the switch.
 
 ### Accounts
 

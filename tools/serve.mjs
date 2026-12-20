@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const env = new URL('.env', root);
 if (existsSync(env)) process.loadEnvFile(env);
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.xml': 'application/xml; charset=utf-8' };
 const port = Number(process.env.PORT || 5173);
 const store = localStore();
 let authRequests = [];

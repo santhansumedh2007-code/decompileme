@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Server } from 'node:http';
 import vm from 'node:vm';
-import { isPublic } from '../tools/assets.mjs';
+import { isPublic, useProductionUrl } from '../tools/assets.mjs';
 import { mailProvider } from '../server/mail.mjs';
 import '../src/challenges.js';
 import '../src/catalog.js';
@@ -17,6 +17,26 @@ test('the new name is consistent across browser tabs, link previews, header and 
   assert.match(html, /property="og:site_name" content="DeComplieMe"/);
   assert.match(html, /aria-label="DeComplieMe home"/);
   assert.equal(html.match(/<span>DeComplieMe<\/span>/g)?.length, 2);
+});
+
+test('both spellings identify the same public home page, including after a domain change', async () => {
+  const robots = await readFile(new URL('../robots.txt', import.meta.url), 'utf8');
+  const sitemap = await readFile(new URL('../sitemap.xml', import.meta.url), 'utf8');
+  for (const address of [undefined, 'https://practice.example.org']) {
+    const home = (address || 'https://decompileme.netlify.app') + '/';
+    const page = useProductionUrl(html, address);
+    const schema = JSON.parse(page.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    assert.equal(schema['@type'], 'WebSite');
+    assert.equal(schema.name, 'DeComplieMe');
+    assert.equal(schema.alternateName, 'DecompileMe');
+    assert.equal(schema.url, home);
+    assert.ok(page.includes('<link rel="canonical" href="' + home + '">'));
+    assert.ok(page.includes('<meta property="og:url" content="' + home + '">'));
+    assert.doesNotMatch(page, /noindex/i);
+    assert.ok(useProductionUrl(robots, address).includes('Sitemap: ' + home + 'sitemap.xml'));
+    const urls = [...useProductionUrl(sitemap, address).matchAll(/<loc>([^<]+)<\/loc>/g)];
+    assert.deepEqual(urls.map(match => match[1]), [home]);
+  }
 });
 
 test('the forest theme uses local assets available through the public server', async () => {
@@ -86,6 +106,12 @@ test('the dev server exposes only public assets and no anonymous practice data',
   };
   const home = await get('/');
   assert.equal(home.body.toString(), html);
+  const robots = await get('/robots.txt');
+  const sitemap = await get('/sitemap.xml');
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get('content-type'), /^text\/plain/);
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
   assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
   const invalidHost = await get('/', 'other.example.test');

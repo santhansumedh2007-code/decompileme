@@ -165,8 +165,8 @@ test('highlighting preserves each source line and escapes markup', () => {
 test('the local entry point and CSS use only existing project assets', async () => {
   for (const name of ['index.html', 'src/style.css']) {
     const source = new URL('../' + name, import.meta.url);
-    // Normal links in the privacy notice are navigations, not resource loads.
-    const content = (await readFile(source, 'utf8')).replace(/<a\s[^>]*>/g, '');
+    // Only inspect assets fetched by the browser. Site metadata is tested separately.
+    const content = (await readFile(source, 'utf8')).replace(/<a\s[^>]*>|<link rel="canonical" href="[^"]+">/g, '');
     for (const [, path] of content.matchAll(/(?:href="|src="|url\(')([^'")#]+)/g)) {
       const url = new URL(path, source);
       assert.equal(url.protocol, 'file:');
