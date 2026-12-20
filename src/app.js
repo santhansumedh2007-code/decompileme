@@ -33,7 +33,8 @@
       }
       // Render once so following a discussion link through signup keeps its dialog open.
       if (reason === 'signin' || reason === 'signout') {
-        const target = reason === 'signin' ? destination || (account.isAdmin ? '#admin' : '#home') : '#home';
+        const landing = account.isAdmin ? '#admin' : account.canClaimAdmin ? '#login' : '#home';
+        const target = reason === 'signin' ? destination || landing : '#home';
         history.replaceState(null, '', target);
       }
       destination = null;
@@ -805,9 +806,9 @@
       page = 'login';
     } else if (!['login', 'signup'].includes(page)) destination = null;
     if (page === 'admin' && !account.isAdmin) {
-      history.replaceState(null, '', '#home');
-      page = 'home';
-      notify('Administrator access required.');
+      page = account.canClaimAdmin ? 'login' : 'home';
+      history.replaceState(null, '', '#' + page);
+      if (!account.canClaimAdmin) notify('Administrator access required. This account has no active invitation.');
     }
     if (page === 'signup' && account.username) page = 'login';
     const primary = policy ? 'policies' : page === 'daily' ? 'home' : page === 'signup' ? 'login' :

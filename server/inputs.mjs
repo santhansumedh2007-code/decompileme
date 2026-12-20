@@ -4,6 +4,8 @@ const fields = {
   login: ['username', 'password'],
   register: signup,
   verify: [...signup, 'ticket', 'code', 'password'],
+  requestAdminCode: ['account', 'password'],
+  claimAdmin: ['account', 'ticket', 'code'],
   logout: ['account'],
   delete: ['account', 'password'],
   password: ['account', 'password', 'newPassword'],

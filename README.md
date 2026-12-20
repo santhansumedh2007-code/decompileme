@@ -26,12 +26,19 @@ Use the [default Netlify address](https://docs.netlify.com/manage/domains/domain
    | --- | --- |
    | `BREVO_API_KEY` | Your private Brevo API key |
    | `DECOMPLIEME_EMAIL_FROM` | The verified email address alone |
-   | `DECOMPLIEME_ADMIN_USERNAME` | Optional. A new username reserved for the site owner |
+   | `DECOMPLIEME_ADMIN_USERNAME` | Optional. The site owner's new or existing username |
    | `DECOMPLIEME_ADMIN_EMAIL` | Optional. The private inbox that must verify this username |
 
 4. **Turn on feedback.** Under **Forms**, [enable form detection](https://docs.netlify.com/manage/forms/setup/#enable-form-detection). In the project folder run `npm run deploy`. It tests, builds, installs the Netlify adapter, then publishes the site and its account function. A static folder upload alone cannot run sign-in or save progress. Keep `.env` and `.decomplieme-data/` private.
-5. **Claim the optional admin account.** On the published site choose **Create account**. Enter the exact reserved username and email. Verify the code and choose a new private passphrase. The server grants admin access once the matching signup is verified. It never upgrades an existing learner on login. Once the dashboard opens, remove the two invitation variables and redeploy. Your role stays on your hosted account. The desktop administrator remains local.
+5. **Activate the optional admin account.** A new user can choose **Create account** with the reserved username and email, verify the signup code and set a private passphrase. For an existing username, follow [Activate an existing account](#activate-an-existing-account). After confirming access to the dashboard, remove the two invitation variables and redeploy. The hosted role persists. The desktop administrator remains local.
 6. **Before announcing the URL**, sign up using a separate learner inbox, solve a challenge, sign out, and check progress in another browser. Check that a learner cannot open `#admin`. Submit a short test message and look for it under **Forms → decomplieme-feedback**. If a site still offers an email draft, review form detection and redeploy.
+
+### Activate an existing account
+
+1. In the correct Netlify project, set `DECOMPLIEME_ADMIN_USERNAME` to the existing login username and `DECOMPLIEME_ADMIN_EMAIL` to the owner's private inbox. Use the exact variable names above. Make both available to production Functions, leave the email provider configured and redeploy.
+2. Reload the [admin page](https://decompileme.netlify.app/#admin) and sign in. If **Activate admin access** is missing, check the username under **Your account**, the production variable names and the most recent published deploy. The nickname displayed in the profile can differ from the username.
+3. Enter the current account passphrase and select **Email me an admin code**. Use the latest code in the same tab within ten minutes. Choose **Verify and open dashboard**. The site preserves progress and replaces all other sessions with a new admin session.
+4. Remove only the two admin invitation variables and redeploy. Sign back in to confirm the role was saved. Keep the account and account store intact.
 
 ### Local signup and future domain
 
@@ -52,7 +59,7 @@ The sitemap lists the public homepage. Links like `#contact` open sections of th
 
 ### Accounts
 
-Registration is for adults. Choose a username and a unique passphrase of 15–128 characters. Store them in a password manager. Existing users keep their current credentials. Email verification applies to new signups. Email recovery is unavailable.
+Registration is for adults. Choose a username and a unique passphrase of 15–128 characters. Store them in a password manager. Existing users keep their current credentials. Email verification applies to new signups and admin invitations. Email recovery is unavailable.
 
 A code expires after ten minutes, is single use and allows five guesses. A replacement cancels the previous code. The server limits requests to one per minute and five per hour per address. It stores hashes and send times for verification and rate limiting, and prunes expired records on subsequent attempts. The account keeps the verification timestamp. DeComplieMe sends the address and code to [Brevo](https://developers.brevo.com/docs/send-a-transactional-email) or [Resend](https://resend.com/docs/api-reference/emails/send-email) for delivery. Neither is saved in the account record.
 
@@ -130,7 +137,7 @@ The policies describe the current free version. The contact page lists the stude
 | [src/app.js](src/app.js) | Public pages, protected routes and practice interface |
 | [src/account.js](src/account.js) | Sign-in, registration, sync and deletion UI |
 | [server/account.mjs](server/account.mjs) | Account API shared by local and Netlify servers |
-| [server/verification.mjs](server/verification.mjs) and [server/mail.mjs](server/mail.mjs) | One-time signup codes and email delivery |
+| [server/verification.mjs](server/verification.mjs) and [server/mail.mjs](server/mail.mjs) | Signup and administrator verification codes and email delivery |
 | [netlify/functions/account.mjs](netlify/functions/account.mjs) | Deployment adapter |
 | [src/style.css](src/style.css) | Desktop and mobile styles |
 | [public/](public/) | Brand mark, illustrations, fonts and license |

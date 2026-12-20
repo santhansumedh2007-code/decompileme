@@ -13,6 +13,10 @@ import { passwordDelay } from './throttle.mjs';
 const lifetime = 7 * 24 * 60 * 60;
 const passphrase = (value, minimum = 15) =>
   typeof value === 'string' && value.length >= minimum && value.length <= 128 && !!value.trim();
+function normalizedEmail(value) {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return email.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_\x60{|}~-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email) ? email : '';
+}
 const dcm = globalThis.DeComplieMe;
 
 function reply(status, data, cookie, retryAfter) {
@@ -35,8 +39,8 @@ function normalizePlayer(data) {
   player.days = player.days.filter(day => day >= today - 3660 && day <= today + 1);
   return player;
 }
-function view(record, url, expiresIn, site) {
-  const data = { account: record.username, isAdmin: record.role === 'admin', site,
+function view(record, url, expiresIn, site, canClaimAdmin) {
+  const data = { account: record.username, isAdmin: record.role === 'admin', canClaimAdmin, site,
     player: normalizePlayer(record.player), revision: record.revision, expiresIn };
   if (url.searchParams.get('practice') === '1') {
     data.practice = { challenges: dcm.challenges, translations: dcm.translations };
@@ -80,6 +84,20 @@ export async function accountRequest(request, store, now = Date.now(), deliver =
 
     const action = reading ? 'session' : body.action;
     const emailEnabled = deliver !== sendVerificationCode || !!mailProvider();
+    const invitedName = https ? invitation?.username?.trim().toLowerCase() : undefined;
+    const ownerEmail = normalizedEmail(invitation?.email);
+    const eligible = record => record.username === invitedName && !!ownerEmail &&
+      record.role !== 'admin' && !record.localOnly && !record.suspended;
+
+    async function openSession(record, key, entry, site) {
+      const token = nonce();
+      record.sessions = record.sessions.filter(s => s.expires > now).slice(-4);
+      record.sessions.push({ hash: digest(token), expires: now + lifetime * 1000 });
+      const result = await store.setJSON(key, record, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
+      if (!result.modified) return conflict();
+      return reply(entry ? 200 : 201, view(record, url, lifetime, site, eligible(record)), cookie(key + '.' + token, lifetime));
+    }
+
     if (['login', 'register', 'verify'].includes(action)) {
       // Validate before case conversion so only the same alphabet as the form is accepted.
       if (!validUsername(body.username)) {
@@ -104,14 +122,12 @@ export async function accountRequest(request, store, now = Date.now(), deliver =
       if (create) {
         if (!site.signupOpen) return problem(403, 'New registrations are temporarily paused. Existing accounts can still sign in.');
         if (!emailEnabled && action === 'register') return problem(503, 'Email verification is temporarily unavailable.');
-        const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-        if (email.length > 254 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email)) {
-          return problem(400, 'Enter a valid email address.');
-        }
+        const email = normalizedEmail(body.email);
+        if (!email) return problem(400, 'Enter a valid email address.');
         // Only the Netlify adapter supplies an invitation. Both values are bound
         // to the one-time code. Registration cannot promote an existing account.
-        const reserved = https && username === invitation?.username?.trim().toLowerCase();
-        if (entry || (reserved && email !== invitation.email?.trim().toLowerCase())) {
+        const reserved = username === invitedName;
+        if (entry || (reserved && email !== ownerEmail)) {
           return problem(409, 'That username is unavailable. Choose a different one.');
         }
         const identity = { username, email, language: body.language || 'JavaScript' };
@@ -133,12 +149,7 @@ export async function accountRequest(request, store, now = Date.now(), deliver =
         ...(grantAdmin ? { role: 'admin' } : {}),
         player: normalizePlayer({ name: username, language: body.language }), revision: 0
       };
-      const token = nonce();
-      record.sessions = record.sessions.filter(s => s.expires > now).slice(-4);
-      record.sessions.push({ hash: digest(token), expires: now + lifetime * 1000 });
-      const result = await store.setJSON(key, record, create ? { onlyIfNew: true } : { onlyIfMatch: entry.etag });
-      if (!result.modified) return conflict();
-      return reply(create ? 201 : 200, view(record, url, lifetime, site), cookie(key + '.' + token, lifetime));
+      return await openSession(record, key, entry, site);
     }
 
     const entry = session && await store.getWithMetadata(session.key, { type: 'json' });
@@ -153,8 +164,28 @@ export async function accountRequest(request, store, now = Date.now(), deliver =
       }
       return action === 'logout' ? clear() : expired();
     }
-    if (reading) return reply(200, view(record, url, Math.ceil((valid.expires - now) / 1000), await getSite(store)));
+    if (reading) return reply(200, view(record, url, Math.ceil((valid.expires - now) / 1000), await getSite(store), eligible(record)));
     if (body.account !== record.username) return expired();
+    if (action === 'requestAdminCode' || action === 'claimAdmin') {
+      if (!eligible(record)) return problem(403, 'No active administrator invitation for this account.');
+      const identity = { username: record.username, email: ownerEmail, adminSession: session.hash };
+      if (action === 'requestAdminCode') {
+        if (!emailEnabled) return problem(503, 'Email verification is temporarily unavailable.');
+        if (!passphrase(body.password)) return problem(400, 'Enter your current passphrase.');
+        const delay = await passwordDelay(store, record.username, now);
+        if (delay) return wait(delay);
+        if (!await verifyPassword(body.password, record)) return problem(403, 'Incorrect passphrase.');
+        const sent = await issueCode(store, now, identity, deliver);
+        return sent.error ? problem(sent.status, sent.error) : reply(202, sent);
+      }
+      const result = await consumeCode(store, now, identity, body);
+      if (result.error) return problem(result.status, result.error);
+      if (!result.verified) return problem(400, 'Verify the administrator code to continue.');
+      // Replace every pre-activation session in the same conditional write as the role.
+      record.role = 'admin';
+      record.sessions = [];
+      return await openSession(record, session.key, entry, await getSite(store));
+    }
     if (action === 'admin') {
       if (record.role !== 'admin') return problem(403, 'Administrator access required.');
       const result = await administer(body, store, now, dcm);

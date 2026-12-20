@@ -9,9 +9,13 @@ const invalid = { status: 400, error: 'That code is incorrect or expired. Check 
 const limited = { status: 429, error: 'Too many codes requested. Please try again in an hour.' };
 
 // The ticket stays in the requesting tab. Only hashes are kept in the store.
-function proof(ticket, { username, email, language }, code) {
-  return createHmac('sha256', ticket).update(JSON.stringify([username, email, language, code])).digest('hex');
+function proof(ticket, { username, email, language, adminSession }, code) {
+  const fields = adminSession ? ['admin', username, email, adminSession, code] : [username, email, language, code];
+  return createHmac('sha256', ticket).update(JSON.stringify(fields)).digest('hex');
 }
+
+// Public signup requests must never replace an owner's admin code.
+const codeKey = identity => digest(identity.adminSession ? 'admin:' + identity.email : identity.email);
 
 // Serialize changes through conditional writes so simultaneous attempts cannot
 // reuse an accepted code or skip the attempt counter. Prune old keys on activity.
@@ -32,7 +36,7 @@ async function change(store, now, update) {
 }
 
 export async function issueCode(store, now, identity, deliver) {
-  const key = digest(identity.email);
+  const key = codeKey(identity);
   const ticket = randomBytes(32).toString('base64url');
   const code = String(randomInt(1000000)).padStart(6, '0');
   const token = digest(ticket);
@@ -49,7 +53,7 @@ export async function issueCode(store, now, identity, deliver) {
   });
   if (result.error) return result;
   try {
-    await deliver(identity.email, code);
+    await deliver(identity.email, code, identity.adminSession ? 'admin' : 'signup');
     return result;
   } catch {
     await change(store, now, records => {
@@ -62,7 +66,7 @@ export async function issueCode(store, now, identity, deliver) {
 export async function consumeCode(store, now, identity, { ticket, code }) {
   if (typeof ticket !== 'string' || !/^[\w-]{43}$/.test(ticket) ||
       typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return invalid;
-  const key = digest(identity.email);
+  const key = codeKey(identity);
   return change(store, now, records => {
     const current = records[key]?.pending;
     if (!current || current.token !== digest(ticket)) return invalid;

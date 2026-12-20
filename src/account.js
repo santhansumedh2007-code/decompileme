@@ -32,7 +32,7 @@
         error.status = result.status;
         throw error;
       }
-      if (body?.action === 'register') {
+      if (body?.action === 'register' || body?.action === 'requestAdminCode') {
         if (!data.ticket) throw new Error('No verification ticket.');
       } else if (!['save', 'admin'].includes(body?.action) && !Object.hasOwn(data, 'account')) throw new Error('Account server unavailable.');
       if (practice && data.account && !data.practice) throw new Error('Challenge library unavailable.');
@@ -44,7 +44,8 @@
       clearTimeout(expiryTimer);
       signupRequest = null;
       signupOpen = data.site?.signupOpen ?? data.signupOpen ?? active?.site?.signupOpen ?? signupOpen;
-      active = data.account ? { username: data.account, revision: data.revision, isAdmin: data.isAdmin === true, site: data.site } : null;
+      active = data.account ? { username: data.account, revision: data.revision, isAdmin: data.isAdmin === true,
+        canClaimAdmin: data.canClaimAdmin === true, site: data.site } : null;
       if (active) expiryTimer = setTimeout(expire, data.expiresIn * 1000);
       syncFailed = false;
       changed(active ? dcm.restore(JSON.stringify(data.player)) : null, reason);
@@ -135,10 +136,59 @@
       } catch (error) {
         if (error.status === 401) return expire();
         const message = notifyIssue(error);
-        const field = panel.querySelector('[role="alert"]');
+        const field = panel.querySelector('#account-alert');
         if (field && location.hash === '#login') field.textContent = message;
         else notify(message);
       } finally { busy = false; }
+    }
+
+    function invitationForm() {
+      const verify = !!active.adminTicket;
+      return `<form id="activate-admin" method="post" aria-labelledby="invite-title">
+        <h2 id="invite-title">Activate admin access</h2>
+        ${verify ? `<p role="status">We sent a six-digit code to the invited admin email. Enter it within 10 minutes. This will sign out your other sessions and keep your progress.</p>
+          <label>Admin code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code"
+            pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" required></label>` :
+          `<p>Confirm your passphrase to send a one-time code to the email configured by the site owner.</p>
+          <input type="hidden" name="username" autocomplete="username" value="${esc(active.username)}">
+          <label>Current passphrase<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>`}
+        <div role="alert"></div>
+        <button type="submit" class="btn primary">${verify ? 'Verify and open dashboard' : 'Email me an admin code'}</button>
+        ${verify ? '<button id="restart-admin" type="button" class="inline-link">Request another code</button>' : ''}
+      </form>`;
+    }
+
+    function bindInvitation() {
+      const form = panel.querySelector('#activate-admin');
+      const session = active;
+      const restart = form.querySelector('#restart-admin');
+      if (restart) restart.onclick = () => {
+        if (busy) return;
+        delete session.adminTicket;
+        render();
+        panel.querySelector('#activate-admin [name="password"]').focus();
+      };
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (busy || active !== session) return;
+        const account = session.username;
+        const ticket = session.adminTicket;
+        const body = ticket ? { action: 'claimAdmin', account, ticket, code: form.elements.code.value }
+          : { action: 'requestAdminCode', account, password: form.elements.password.value };
+        form.reset();
+        const result = await submitRequest(form.querySelector('button[type="submit"]'), body);
+        if (!result || active !== session) return;
+        if (ticket) {
+          setAccount(result, 'signin');
+          notify('Admin access activated');
+        } else {
+          session.adminTicket = result.ticket;
+          if (!document.querySelector('#login').hidden) {
+            render();
+            panel.querySelector('#activate-admin [name="code"]').focus();
+          }
+        }
+      };
     }
 
     function render() {
@@ -158,6 +208,7 @@
         panel.innerHTML = `<h1>Your account</h1>
           <p>Signed in as <strong>${esc(active.username)}</strong>. ${syncFailed ? 'Some changes could not sync. Refresh to see the saved version.' : 'Your progress is saved to this account.'}</p>
           ${active.isAdmin ? '<a class="btn primary" href="#admin">Admin dashboard</a>' : ''}
+          ${active.canClaimAdmin ? invitationForm() : ''}
           <button class="btn secondary" data-action="profile">Edit profile · ${preferredLanguage()}</button>
           <a class="btn primary" href="#progress">View progress</a>
           <button class="btn secondary" data-action="logout">Sign out</button>
@@ -178,7 +229,8 @@
               <label>Confirm passphrase<input type="password" name="password" maxlength="128" autocomplete="current-password" required></label>
               <button class="btn secondary danger" type="submit">Permanently delete account</button>
             </form>
-          </details><div role="alert"></div>`;
+          </details><div id="account-alert" role="alert"></div>`;
+        if (active.canClaimAdmin) bindInvitation();
         const change = panel.querySelector('#change-password');
         change.onsubmit = event => {
           event.preventDefault();
@@ -240,21 +292,24 @@
     }
     async function submitRequest(button, body) {
       if (busy) return;
-      const alert = panel.querySelector('[role="alert"]');
+      const alert = button.form?.querySelector('[role="alert"]') || panel.querySelector('[role="alert"]');
       const label = button.textContent;
       busy = true;
       button.disabled = true;
-      button.textContent = { login: 'Signing in…', register: 'Sending code…', verify: 'Verifying…' }[body.action];
+      button.textContent = { login: 'Signing in…', register: 'Sending code…', verify: 'Verifying…',
+        requestAdminCode: 'Sending code…', claimAdmin: 'Verifying…' }[body.action];
       alert.textContent = '';
       try {
-        return await request(body, body.action !== 'register');
+        if (body.action === 'claimAdmin') await pending;
+        return await request(body, ['login', 'verify', 'claimAdmin'].includes(body.action));
       } catch (error) {
         alert.textContent = notifyIssue(error);
         if (body.action === 'login') {
           const field = panel.querySelector('[name="password"]');
           if (field) { field.value = ''; field.focus(); }
         }
-        if (body.action === 'verify') panel.querySelector('[name="code"]')?.focus();
+        if (body.action === 'verify' || body.action === 'claimAdmin') panel.querySelector('[name="code"]')?.focus();
+        if (body.action === 'requestAdminCode') panel.querySelector('#activate-admin [name="password"]')?.focus();
       } finally {
         busy = false;
         button.disabled = false;
@@ -338,6 +393,7 @@
       init, save, admin, render, logout: () => leave('logout'),
       get username() { return active?.username; },
       get isAdmin() { return active?.isAdmin === true; },
+      get canClaimAdmin() { return active?.canClaimAdmin === true; },
       get site() { return active?.site; },
       get syncFailed() { return syncFailed; }
     };

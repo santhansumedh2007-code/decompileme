@@ -18,7 +18,7 @@ async function fixture(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   const store = localStore(root);
   const inbox = [];
-  const deliver = async (email, code) => { inbox.push({ email, code }); };
+  const deliver = async (email, code, purpose) => { inbox.push({ email, code, purpose }); };
   const make = async (body, cookie, time, base = origin, query = '', sender = deliver, invitation) => {
     const headers = { Origin: base, 'Content-Type': 'application/json' };
     if (cookie) headers.Cookie = cookie;
@@ -423,12 +423,16 @@ test('a verified mailbox can send a signup code via Brevo without a custom site 
   const verified = await make({ ...registration, action: 'verify', password, ticket: result.data.ticket, code }, null, 1, base);
   assert.equal(verified.status, 201);
   assert.equal(verified.data.isAdmin, false);
+  await sendVerificationCode(registration.email, code, 'admin');
+  assert.match(sent.subject, /administrator access/);
+  assert.ok(sent.textContent.includes(code));
+  assert.doesNotMatch(sent.textContent, /signup/);
   receipt = { id: 'not-a-brevo-receipt' };
   await assert.rejects(sendVerificationCode(registration.email, code), /not accepted/);
-  assert.equal(calls.mock.callCount(), 2);
+  assert.equal(calls.mock.callCount(), 3);
   process.env.DECOMPLIEME_EMAIL_FROM = 'Invalid sender';
   await assert.rejects(sendVerificationCode(registration.email, code), /not configured/);
-  assert.equal(calls.mock.callCount(), 2);
+  assert.equal(calls.mock.callCount(), 3);
 });
 
 test('only the invited username and verified address can create a hosted administrator', async t => {
@@ -458,4 +462,85 @@ test('only the invited username and verified address can create a hosted adminis
   const later = await make({ action: 'login', username: registration.username, password }, null, undefined,
     origin, '', undefined, { username: registration.username, email: registration.email });
   assert.equal(later.data.isAdmin, false);
+});
+
+test('an invited learner confirms their passphrase and owner inbox, keeps progress and replaces all previous sessions', async t => {
+  const { make, signup, inbox } = await fixture(t);
+  const invitation = { username: ' LEARNER_1 ', email: ' Owner@example.TEST ' };
+  const account = registration.username;
+  const first = await signup();
+  const player = { ...first.data.player, language: 'Java', saved: ['notes'], solved: ['cart'] };
+  assert.equal((await make({ action: 'save', account, revision: 0, player }, first.cookie)).status, 200);
+  const hosted = (body, cookie, query = '') => make(body, cookie, undefined, origin, query, undefined, invitation);
+  const second = await hosted({ action: 'login', username: account, password });
+  assert.equal(second.data.isAdmin, false);
+  assert.equal(second.data.canClaimAdmin, true);
+  const before = (await hosted(null, first.cookie)).data;
+  assert.equal(before.canClaimAdmin, true);
+  assert.ok(!JSON.stringify(before).includes('owner@example.test'));
+  const dashboard = { action: 'admin', account, operation: 'dashboard' };
+  assert.equal((await hosted(dashboard, first.cookie)).status, 403);
+  const request = { action: 'requestAdminCode', account, password };
+  assert.equal((await hosted({ ...request, password: password + 'x' }, first.cookie)).status, 403);
+  assert.equal(inbox.length, 1);
+  const sent = await hosted(request, first.cookie);
+  assert.equal(sent.status, 202);
+  assert.equal(sent.setCookie, null);
+  assert.deepEqual(Object.keys(sent.data).sort(), ['expiresIn', 'resendAfter', 'ticket']);
+  const { code, email, purpose } = inbox.at(-1);
+  assert.equal(email, 'owner@example.test');
+  assert.equal(purpose, 'admin');
+  const claim = { action: 'claimAdmin', account, code, ticket: sent.data.ticket };
+  assert.equal((await hosted(claim, second.cookie)).status, 400);
+  assert.equal((await hosted({ ...claim, code: code === '000000' ? '000001' : '000000' }, first.cookie)).status, 400);
+  assert.equal((await hosted(dashboard, first.cookie)).status, 403);
+  const granted = await hosted(claim, first.cookie, '?practice=1');
+  assert.equal(granted.status, 200);
+  assert.notEqual(granted.cookie, first.cookie);
+  assert.equal(granted.data.isAdmin, true);
+  assert.equal(granted.data.canClaimAdmin, false);
+  assert.deepEqual(granted.data.player, before.player);
+  assert.equal(granted.data.revision, 1);
+  assert.equal(granted.data.practice.challenges.length, 500);
+  for (const cookie of [first.cookie, second.cookie]) {
+    assert.equal((await hosted(dashboard, cookie)).status, 401);
+    assert.equal((await hosted(claim, cookie)).status, 401);
+  }
+  assert.equal((await hosted(claim, granted.cookie)).status, 403);
+  // Removing the invitation after activation does not remove the saved role.
+  assert.equal((await make(dashboard, granted.cookie)).status, 200);
+  const signedBackIn = await make({ action: 'login', username: account, password });
+  assert.equal(signedBackIn.data.isAdmin, true);
+  assert.deepEqual(signedBackIn.data.player, before.player);
+});
+
+test('admin activation requires an active hosted invitation and a fresh code for this purpose', async t => {
+  const { make, inbox, signup, start } = await fixture(t);
+  const account = registration.username;
+  const invitation = { username: account, email: registration.email };
+  const { cookie } = await signup(registration, 0);
+  const hosted = (body, when, invite = invitation) => make(body, cookie, when, origin, '', undefined, invite);
+  const request = { action: 'requestAdminCode', account, password };
+  assert.equal((await make(request, null, 1, origin, '', undefined, invitation)).status, 401);
+  assert.equal((await hosted({ ...request, email: 'other@example.test' }, 1)).status, 400);
+  for (const invite of [null, { username: account }, { ...invitation, email: 'bad email' },
+    { ...invitation, username: 'different' }]) {
+    assert.equal((await hosted(null, 1, invite)).data.canClaimAdmin, false);
+    assert.equal((await hosted(request, 1, invite)).status, 403);
+  }
+  assert.equal(inbox.length, 1);
+  const local = await signup({ ...registration, username: 'local_user', email: 'local@example.test' }, 1, loopback);
+  const localRequest = { ...request, account: 'local_user' };
+  assert.equal((await make(localRequest, local.cookie, 2, loopback, '', undefined,
+    { username: 'local_user', email: registration.email })).status, 403);
+  const sent = await hosted(request, 2);
+  assert.equal(sent.status, 202);
+  const claim = { action: 'claimAdmin', account, code: inbox.at(-1).code, ticket: sent.data.ticket };
+  assert.equal((await hosted(request, 3)).status, 429);
+  assert.equal((await hosted(claim, 3, null)).status, 403);
+  assert.equal((await hosted(claim, 3, { ...invitation, email: 'changed@example.test' })).status, 400);
+  const other = await start({ ...registration, username: 'other' }, 60001);
+  assert.equal((await hosted({ ...claim, ticket: other.ticket, code: other.code }, 60002)).status, 400);
+  assert.equal((await hosted(claim, 600002)).status, 400);
+  assert.equal((await hosted(null, 600002)).data.isAdmin, false);
 });
