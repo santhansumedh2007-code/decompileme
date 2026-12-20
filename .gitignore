@@ -1,0 +1,9 @@
+node_modules/
+decomplieme-web/
+.netlify/
+.decomplieme-data/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example

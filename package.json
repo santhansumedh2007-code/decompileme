@@ -1,0 +1,15 @@
+{
+  "name": "decomplieme",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A hands-on code comprehension practice site",
+  "scripts": {
+    "catalog": "node tools/generate-catalog.mjs && node tools/public-topics.mjs",
+    "verify:catalog": "node tools/generate-catalog.mjs --check && node tests/python.test.mjs",
+    "start": "node tools/serve.mjs",
+    "dev": "node tools/serve.mjs",
+    "test": "node --check src/app.js && node --check src/account.js && node --check src/admin.js && node --test tests/core.test.mjs tests/account.test.mjs tests/public.test.mjs",
+    "build": "node tools/build.mjs",
+    "deploy": "npm test && npm run build && npm install --prefix netlify --omit=dev --ignore-scripts && npx --package=netlify-cli netlify deploy --prod --no-build --dir=decomplieme-web/dist --functions=netlify/functions"
+  }
+}

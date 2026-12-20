@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031e17">
+  <meta name="referrer" content="no-referrer">
+  <title>DeComplieMe — Practice reading code</title>
+  <meta name="application-name" content="DeComplieMe">
+  <meta name="description" content="Practice reading code with DeComplieMe. Predict output, spot bugs, trace logic and explain code in 500 challenges across six languages.">
+  <meta property="og:site_name" content="DeComplieMe">
+  <meta property="og:title" content="DeComplieMe — Practice reading code">
+  <meta property="og:description" content="Can you explain the code AI writes? Practice with 500 challenges in JavaScript, Python, C, C++, Java and TypeScript.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./public/favicon.svg">
+  <link rel="preload" href="./public/brand/adwaita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./public/brand/pixel.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/style.css">
+  <script defer src="./src/topics.js"></script>
+  <script defer src="./src/core.js"></script>
+  <script defer src="./src/community.js"></script>
+  <script defer src="./src/account.js"></script>
+  <script defer src="./src/admin.js"></script>
+  <script defer src="./src/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="#home" aria-label="DeComplieMe home">
+        <img src="./public/favicon.svg" width="40" height="40" alt="">
+        <span>DeComplieMe</span>
+      </a>
+      <nav id="navigation" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#how-it-works" data-public>How it works</a>
+        <a href="#challenges" data-private hidden>Challenges</a>
+        <a href="#daily" data-private hidden>Daily quest</a>
+        <a href="#community">Community</a>
+        <a href="#progress" data-private hidden>My progress</a>
+      </nav>
+      <div class="account">
+        <a class="stats-link" href="#progress" aria-label="Your streak and experience" data-private hidden>
+          <span title="Current streak"><i data-icon="fire"></i><span id="streak">0</span></span>
+          <span title="Experience points"><i data-icon="bolt"></i><span id="xp">0 XP</span></span>
+        </a>
+        <div class="profile" data-private hidden>
+          <button id="profile-toggle" aria-expanded="false" aria-controls="profile-panel" aria-label="Your profile">
+            <span class="avatar" id="avatar"></span><i data-icon="chevron"></i>
+          </button>
+          <div id="profile-panel" hidden>
+            <strong id="username">Adventurer</strong>
+            <a href="#admin" data-admin hidden><i data-icon="settings"></i>Admin dashboard</a>
+            <a href="#login" id="account-menu"><i data-icon="user"></i>Your account</a>
+            <button data-action="profile"><i data-icon="user"></i>Edit profile</button>
+            <a href="#challenges?saved=1"><i data-icon="bookmark"></i>Saved challenges</a>
+            <a href="#progress"><i data-icon="chart"></i>My progress</a>
+            <a href="#cookies"><i data-icon="settings"></i>Data settings</a>
+            <button data-action="logout" id="logout-menu">Sign out</button>
+          </div>
+        </div>
+        <a href="#login" class="sign-in" id="sign-in" data-public>Sign in</a>
+        <a href="#signup" class="btn sign-in" id="join" data-public>Create account<i data-icon="diagonal"></i></a>
+        <button class="icon-btn mobile" id="nav-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><i data-icon="menu"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="site-notice" class="wrap" role="status" hidden></div>
+    <div id="cover">
+      <section class="hero" aria-labelledby="cover-title">
+        <div class="wrap hero-copy">
+          <div class="eyebrow">Code comprehension practice</div>
+          <h1 id="cover-title">AI writes code.<br>Can you <em>read it?</em></h1>
+          <p>Trace the logic, spot bugs and explain code you didn’t write. Build <strong>11 skills</strong> across <strong>500 challenges</strong>.</p>
+          <div class="actions">
+            <a href="#signup" class="btn primary">Start for free<i data-icon="arrow"></i></a>
+            <a href="#how-it-works" class="btn secondary"><i data-icon="book"></i>How it works</a>
+          </div>
+        </div>
+        <div class="scene">
+          <img src="./public/brand/forest.webp" alt="A hooded adventurer reads code on a laptop above a moonlit forest and a distant castle." width="2100" height="749" fetchpriority="high">
+        </div>
+      </section>
+      <section class="language-line" aria-labelledby="language-title">
+        <div class="wrap">
+          <h2 id="language-title">Practice in</h2>
+          <ul id="cover-languages"></ul>
+        </div>
+      </section>
+      <section class="wrap modes-section" aria-labelledby="preview-title">
+        <div class="section-title">
+          <h2 id="preview-title">Community discussions</h2>
+          <a class="text-link" href="#community">Browse all topics<i data-icon="arrow"></i></a>
+        </div>
+        <div id="preview-modes" class="modes"></div>
+      </section>
+    </div>
+
+    <section class="wrap page" id="how-it-works" hidden>
+      <div class="page-heading"><h1>How it works</h1></div>
+      <div class="walkthrough">
+        <div>
+          <h2>Read a few lines. Follow one idea.</h2>
+          <ol class="reading-steps">
+            <li><h3>Choose your language</h3><p>Create a free account and verify your email. Pick a skill or open today’s quest. You can switch languages on any snippet.</p></li>
+            <li><h3>Reason through the code</h3><p>Predict the output, spot a bug, trace a value or explain a function in your own words. Use a hint when you get stuck.</p></li>
+            <li><h3>Check your thinking</h3><p>Compare your answer with a walkthrough. For written explanations, use the checklist to see which details you covered.</p></li>
+          </ol>
+        </div>
+        <article class="read-example">
+          <div class="example-bar"><i data-icon="code"></i> A worked example <span>Python</span></div>
+          <pre aria-label="Python example" tabindex="0"><code>seats = <span class="tok-literal">4</span>
+<span class="tok-keyword">for</span> group <span class="tok-keyword">in</span> [<span class="tok-literal">2</span>, <span class="tok-literal">3</span>, <span class="tok-literal">1</span>]:
+    <span class="tok-keyword">if</span> group &lt;= seats:
+        seats -= group
+<span class="tok-call">print</span>(seats)</code></pre>
+          <div class="example-copy">
+            <h3>Why is there one seat left?</h3>
+            <p>The first group takes two seats. The next group needs three, so it doesn’t fit. The final person takes one of the two remaining seats.</p>
+            <p class="trace-path" aria-label="Seats remaining after each group">4 → 2 → 2 → 1</p>
+          </div>
+        </article>
+      </div>
+      <div class="guide-end">
+        <div><h2>Keep track as you go</h2><p>See your progress in each language. Solving the same challenge in another language adds to that language’s total. You earn XP once per challenge.</p></div>
+        <div class="actions">
+          <a href="#signup" class="btn primary" data-public>Create free account</a>
+          <a href="#challenges" class="btn primary" data-private hidden>Browse challenges</a>
+          <a href="#community" class="btn secondary">Visit community</a>
+        </div>
+      </div>
+    </section>
+
+    <div id="home" hidden>
+      <section class="hero" aria-labelledby="headline">
+        <div class="wrap hero-copy">
+          <div class="eyebrow">Practice camp</div>
+          <h1 id="headline">Your next <em>quest.</em></h1>
+          <p>Choose from <span id="catalog-size">500 challenges across 11 skills in six languages</span> or pick up where you left off.</p>
+          <div class="actions">
+            <button class="btn primary" data-action="start"><span id="start-label">Start practicing</span><i data-icon="arrow"></i></button>
+            <a class="btn secondary" href="#daily"><i data-icon="calendar"></i>Daily quest</a>
+          </div>
+        </div>
+        <div class="scene">
+          <img src="./public/brand/forest.webp" alt="" width="2100" height="749">
+        </div>
+      </section>
+
+      <section class="wrap modes-section" aria-labelledby="modes-heading">
+        <div class="section-title mode-heading">
+          <h2 id="modes-heading">Practice modes</h2>
+          <label class="practice-choice">Practice in <span class="select"><select id="home-language" aria-label="Default practice language"></select><i data-icon="chevron"></i></span></label>
+          <a class="text-link" href="#challenges"><i data-icon="grid"></i>View all challenges</a>
+        </div>
+        <div id="modes" class="modes"></div>
+      </section>
+
+      <section class="wrap daily-section" id="daily" aria-labelledby="daily-heading">
+        <div class="section-title">
+          <h2 id="daily-heading">Daily quest</h2>
+          <span class="date"><i data-icon="calendar"></i><time id="today"></time></span>
+        </div>
+        <div id="daily-workspace" class="workshop"></div>
+      </section>
+    </div>
+
+    <section class="wrap page" id="challenges" hidden>
+      <div class="page-heading">
+        <h1>Challenges</h1>
+        <span class="subtle" id="library-score"></span>
+      </div>
+      <div id="skill-picker" role="group" aria-label="Filter by skill"></div>
+      <form id="filters" role="search" aria-label="Filter challenges">
+        <label class="select skill-select"><select name="skill" aria-label="Skill"><option value="">All skills</option></select><i data-icon="chevron"></i></label>
+        <label class="search"><i data-icon="search"></i><input type="search" name="search" placeholder="Search challenges" aria-label="Search challenges" autocomplete="off"></label>
+        <label class="select"><select name="mode" aria-label="Practice mode"><option value="">All modes</option></select><i data-icon="chevron"></i></label>
+        <label class="select"><select name="language" aria-label="Practice language"></select><i data-icon="chevron"></i></label>
+        <label class="select"><select name="difficulty" aria-label="Difficulty">
+          <option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
+        </select><i data-icon="chevron"></i></label>
+        <label class="select"><select name="status" aria-label="Completion">
+          <option value="">Any status</option><option value="new">Unsolved</option><option value="done">Solved</option>
+        </select><i data-icon="chevron"></i></label>
+        <label class="saved-toggle"><input type="checkbox" name="saved"><i data-icon="bookmark"></i>Saved</label>
+      </form>
+      <div class="filter-summary"><span id="results-count" tabindex="-1" role="status"></span><button type="button" data-action="clear" class="text-link">Reset filters</button></div>
+      <div class="challenge-list" id="results"></div>
+      <nav id="pagination" aria-label="Challenge pages" hidden></nav>
+    </section>
+
+    <section class="wrap page" id="progress" hidden>
+      <div class="page-heading">
+        <h1>My progress</h1>
+        <button class="btn primary" data-action="start"><i data-icon="play"></i>Practice</button>
+      </div>
+      <div id="report"></div>
+    </section>
+
+    <section class="wrap page" id="admin" hidden>
+      <div class="page-heading">
+        <h1>Admin dashboard</h1>
+        <a href="#login" class="btn secondary">Your account</a>
+      </div>
+      <div id="admin-content"></div>
+    </section>
+
+    <section class="wrap page" id="login" hidden>
+      <div class="login-layout">
+        <div class="login-art">
+          <div class="eyebrow">DeComplieMe</div>
+          <h2>Read the code.<br><em>Find the logic.</em></h2>
+          <img src="./public/brand/forest.webp" width="2100" height="749" alt="">
+        </div>
+        <div class="account-content" id="account-content"></div>
+      </div>
+    </section>
+    <section class="wrap page" id="community" hidden>
+      <div class="community-intro">
+        <span class="landscape explain" aria-hidden="true"></span>
+        <div>
+          <h1>Community</h1>
+          <p>Read the same code with a friend. Compare your reasoning, one challenge at a time.</p>
+        </div>
+        <a href="#contact" class="btn secondary">Give feedback</a>
+      </div>
+      <div class="discussion">
+        <aside class="topics" aria-labelledby="topics-title">
+          <h2 id="topics-title">Discussion topics</h2>
+          <label class="search"><i data-icon="search"></i><input id="topic-search" type="search" aria-label="Search discussion topics" placeholder="Find a challenge" autocomplete="off"></label>
+          <label class="select"><select id="topic-language" aria-label="Discussion language"></select><i data-icon="chevron"></i></label>
+          <label class="select"><select id="topic-skill" aria-label="Filter discussion topics by skill"><option value="">All skills</option></select><i data-icon="chevron"></i></label>
+          <label class="select"><select id="topic-mode" aria-label="Filter discussion topics by mode"><option value="">All modes</option></select><i data-icon="chevron"></i></label>
+          <div id="topic-list"></div>
+          <div id="topic-pages" hidden>
+            <button type="button" class="text-link" id="older-topics" aria-label="Previous topics">Previous</button>
+            <span id="topic-range" role="status"></span>
+            <button type="button" class="text-link" id="more-topics" aria-label="Next topics">Next</button>
+          </div>
+        </aside>
+        <article id="thread" aria-label="Challenge discussion"></article>
+      </div>
+    </section>
+
+    <section class="wrap page info-page" id="policies" hidden>
+      <nav class="policy-nav" aria-label="Policies">
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#cookies">Cookie Policy</a>
+        <a href="#terms">Terms of Service</a>
+        <a href="#contact">Contact DeComplieMe</a>
+      </nav>
+      <div>
+        <article id="privacy" hidden>
+          <h1>Privacy Policy</h1>
+          <p class="updated">Updated December 20, 2026</p>
+          <p>DeComplieMe is free. Anyone can view the introduction, worked example and Community. To practice and save progress, you need to sign in.</p>
+          <h2>Email verification</h2>
+          <p>When you request a signup code, the site sends your address and a one-time code to its email provider, <a href="https://www.brevo.com/legal/privacypolicy/">Brevo</a> or <a href="https://resend.com/legal/privacy-policy">Resend</a>. Each request uses one provider. The code expires after ten minutes. We use a hash of your address to limit repeat requests over an hour. Expired verification records are cleared on the next signup or verification attempt. We keep the verification date on your account. We don’t keep your email address on your profile or use it for marketing.</p>
+          <h2>Your account and practice</h2>
+          <p>To limit repeated password checks, we group attempts by a hash of the username and count them over one minute. We clear expired entries the next time we update that group.</p>
+          <p>We store your username, a salted passphrase hash, sessions and progress. Progress includes your nickname, avatar color, default language, challenges solved in each language, bookmarks and practice dates. We use this information to show your XP and streak and let you continue on another device. Written explanations stay on this page.</p>
+          <p>To manage access and support learners, administrators can see usernames, account status, preferred language, and counts of solved challenges and active sessions. They can end sessions or suspend and restore access.</p>
+          <p>We keep your account and progress until you delete them. Sign in and open <a href="#login">your account</a> to delete your account and end its sessions. This is separate from clearing older local data or requesting removal of a message.</p>
+          <h2>What you choose to share</h2>
+          <p>Community notes are part of a link or text you share yourself. Anyone who receives a copy can read, change, or forward it. A link can remain in browser history or a chat. DeComplieMe has no central copy to delete. Keep names, personal details and private code out of notes.</p>
+          <p>When you send feedback or a privacy request, the site operator receives the topic and message you enter. If you contact the creator by email or Instagram, the creator can also see your sending address or social profile. Use the form and account registration only if you are 18 or older. A parent or guardian can make a request on a child's behalf without including the child's personal details. We use messages to improve the site or handle the request, and keep them only as long as needed for that purpose.</p>
+          <h2>Hosting and service providers</h2>
+          <p>The online host receives technical details such as your IP address, browser information and requested path to serve the site and protect it from abuse. On Netlify deployments, <a href="https://www.netlify.com/privacy/">Netlify</a> processes enabled form submissions and uses <a href="https://docs.netlify.com/manage/forms/spam-filters/">spam filtering</a>. Providers may process data in other countries. We use no advertising pixels or third-party analytics, and do not sell personal data.</p>
+          <h2>Access and deletion</h2>
+          <p>You can <button class="inline-link" data-action="delete">delete old guest data on this device</button> at any time. This clears the guest profile, bookmarks, scores, saved dates and storage preference. For a message already sent, <a href="#contact?topic=deletion">request deletion</a> or <a href="mailto:santhansumedhmurarisetty@gmail.com">email MURARISETTY SANTHAN SUMEDH</a>. Include enough context to locate your message, such as the date and a short excerpt. We may need to check the request before acting.</p>
+        </article>
+        <article id="cookies" hidden>
+          <h1>Cookie Policy</h1>
+          <p class="updated">Updated December 19, 2026</p>
+          <p>DeComplieMe uses a necessary session cookie when you sign in. It keeps you signed in for up to seven days. Signing out ends that session. We use no advertising or analytics cookies.</p>
+          <h2>Storage on this device</h2>
+          <p>Your progress is saved to your account. Signing out or clearing browser data does not delete your account. To remove it, sign in and choose Delete account on <a href="#login">your account page</a>.</p>
+          <div class="settings-box">
+            <h2>Older local data</h2>
+            <p>Clear any guest profile, bookmarks, progress and storage preference saved under DeComplieMe in this browser. For an older site name or a different address, use your browser’s site data settings for that address.</p>
+            <button class="inline-link" data-action="delete">Delete local data</button>
+          </div>
+          <p>See the <a href="#privacy">Privacy Policy</a> for details about hosting, email verification and saved progress.</p>
+        </article>
+        <article id="terms" hidden>
+          <h1>Terms of Service</h1>
+          <p class="updated">Updated December 19, 2026</p>
+          <p>By using DeComplieMe, you agree to these terms. Practice requires a free account. The introduction, How it works and Community are public.</p>
+          <h2>Your account</h2>
+          <p>Choose a username that does not identify you and keep your passphrase private. Use your own email address to verify your signup. Save your username and passphrase securely. Email recovery is unavailable. You can sign out or delete your account from the account page.</p>
+          <h2>Learning with DeComplieMe</h2>
+          <p>Use the exercises for personal practice and discussion. The examples teach particular behaviors and sometimes contain deliberate bugs. Test any code you adapt before using it in a project. XP and streaks are for tracking practice and have no cash value.</p>
+          <h2>Using the community</h2>
+          <p>Discuss the code respectfully. Only share text you have permission to share. Keep personal information, confidential code, harassment and spam out of notes and feedback. Do not disrupt the site or impersonate others. A shared note expresses its author's views and can be edited by anyone with the link.</p>
+          <h2>Feedback and younger learners</h2>
+          <p>Only adults aged 18 and over may register or send messages through our contact form. If you are younger, you can browse the public pages and ask a parent or guardian to contact us for you.</p>
+          <h2>Availability and changes</h2>
+          <p>Challenges, features and these terms may change. Review the date on this page for updates. Nothing in these terms limits rights that applicable law protects.</p>
+          <p>Read our <a href="#privacy">Privacy Policy</a> or <a href="#contact">contact DeComplieMe</a> with questions.</p>
+        </article>
+        <article id="contact" hidden>
+          <h1>Contact DeComplieMe</h1>
+          <div class="creator">
+            <h2>MURARISETTY SANTHAN SUMEDH</h2>
+            <p>Student and creator of DeComplieMe</p>
+            <a id="creator-email" href="mailto:santhansumedhmurarisetty@gmail.com">santhansumedhmurarisetty@gmail.com</a>
+            <a href="https://www.instagram.com/ofcs_itz.sumedh/" rel="noopener noreferrer">Instagram @ofcs_itz.sumedh</a>
+          </div>
+          <p>What helped you understand the code? What felt confusing? Share a suggestion, report an issue, or make a data request.</p>
+          <div id="contact-method"></div>
+          <fieldset id="age-choice" class="settings-box">
+            <legend>Which age group are you in?</legend>
+            <p>This choice stays on this page. We don't ask for a birth date.</p>
+            <div class="storage-actions">
+              <button class="btn secondary" data-action="junior">Under 18</button>
+              <button class="btn secondary" data-action="adult">18 or older</button>
+            </div>
+          </fieldset>
+          <p id="junior-note" tabindex="-1" hidden>Ask a parent or guardian to contact DeComplieMe for you. You can <a href="#how-it-works">explore the worked example</a> and <button class="inline-link" data-action="delete">delete local data</button> without sending a message.</p>
+          <form id="contact-form" name="decomplieme-feedback" data-netlify="true" netlify-honeypot="website" method="post" hidden>
+            <label hidden>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label>
+            <label>Topic<span class="select">
+              <select name="topic">
+                <option value="feedback">Product feedback</option>
+                <option value="issue">Report an issue</option>
+                <option value="privacy">Privacy question</option>
+                <option value="deletion">Data deletion request</option>
+              </select><i data-icon="chevron"></i></span>
+            </label>
+            <label>Message<textarea name="message" rows="5" maxlength="1500" required aria-describedby="message-help"></textarea></label>
+            <p id="message-help">Do not include personal, payment or login details.</p>
+            <label class="consent" id="send-consent"><input type="checkbox" required><span>I agree to DeComplieMe processing this message for the selected purpose as described in the <a href="#privacy">Privacy Policy</a>.</span></label>
+            <div class="actions contact-actions">
+              <button class="btn primary" type="submit" id="send-message">Send message</button>
+              <button class="btn secondary" type="button" id="copy-message" hidden>Copy message</button>
+            </div>
+            <p id="message-status" role="status"></p>
+          </form>
+        </article>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to practice with the interactive challenges.</noscript>
+  </main>
+
+  <footer class="wrap site-footer">
+    <a class="logo" href="#home"><img src="./public/favicon.svg" width="30" height="30" alt=""><span>DeComplieMe</span></a>
+    <div>
+      <a href="#how-it-works">How it works</a>
+      <a href="#community">Community</a>
+      <a href="#contact">Contact &amp; feedback</a>
+      <a href="#privacy">Privacy Policy</a>
+      <a href="#terms">Terms of Service</a>
+      <a href="#cookies">Cookie settings</a>
+    </div>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
